@@ -1,0 +1,250 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Microsoft YaHei", "SimHei", sans-serif;
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#map {
+  flex: 1;
+  height: 100%;
+}
+
+#panel {
+  width: 300px;
+  min-width: 300px;
+  background: #fff;
+  border-left: 1px solid #ccc;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 16px;
+  gap: 14px;
+}
+
+h2 {
+  font-size: 16px;
+  color: #333;
+  border-bottom: 2px solid #4A90D9;
+  padding-bottom: 6px;
+}
+
+label {
+  font-size: 12px;
+  color: #666;
+  display: block;
+  margin-bottom: 4px;
+}
+
+select,
+input[type="text"],
+input[type="number"],
+button {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 13px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+button {
+  background: #4A90D9;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+button:hover {
+  background: #357ABD;
+}
+
+/* colorbar (地图右下角控件) */
+.leaflet-control-colorbar {
+  background: #fff;
+  padding: 6px 8px;
+  border-radius: 4px;
+  box-shadow: 0 1px 5px rgba(0,0,0,0.3);
+}
+
+.leaflet-control-colorbar canvas {
+  display: block;
+  width: 240px;
+  height: 30px;
+  border: 1px solid #ddd;
+  border-radius: 2px;
+}
+
+.leaflet-control-colorbar .colorbar-labels {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 10px;
+  color: #555;
+  margin-top: 2px;
+}
+.leaflet-control-colorbar .colorbar-labels span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.status-ok {
+  color: #2E7D32;
+}
+
+.status-err {
+  color: #C62828;
+}
+
+.leaflet-tooltip {
+  font-size: 11px;
+  padding: 4px 6px;
+}
+
+/* time control */
+#time-section {
+  flex-direction: column;
+  gap: 4px;
+}
+#time-iso {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Section separators ── */
+.panel-section {
+  border-top: 1px solid #eee;
+  padding-top: 10px;
+  margin-top: 2px;
+}
+
+/* ── Custom file upload ── */
+#file-input {
+  display: none;
+}
+.file-label {
+  display: inline-block;
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: bold;
+  text-align: center;
+  background: #4A90D9;
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.file-label:hover {
+  background: #357ABD;
+}
+
+/* ── Palette selector ── */
+.palette-selector {
+  position: relative;
+}
+.palette-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+}
+.palette-trigger:hover {
+  background: #f5f8fc;
+}
+.palette-preview {
+  width: 48px;
+  height: 14px;
+  border-radius: 2px;
+  border: 1px solid #ddd;
+  flex-shrink: 0;
+}
+.palette-label {
+  flex: 1;
+  text-align: left;
+  color: #333;
+}
+.palette-arrow {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #999;
+  transition: transform 0.15s;
+  flex-shrink: 0;
+}
+.palette-trigger[aria-expanded="true"] .palette-arrow {
+  transform: rotate(180deg);
+}
+.palette-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  overflow: hidden;
+}
+.palette-menu.open {
+  display: block;
+}
+.palette-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #333;
+}
+.palette-item:hover {
+  background: #f0f4fc;
+}
+.palette-item.active {
+  background: #e8f0fe;
+  font-weight: bold;
+}
+.palette-item .palette-preview {
+  flex: 1;
+  height: 16px;
+}
+.palette-item .palette-name {
+  flex: 0 0 auto;
+  min-width: 5em;
+}
+
+/* ── Hover tooltip ── */
+.hover-tip {
+  font-size: 12px;
+  background: rgba(0,0,0,0.75);
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* panel-toggle is unused (no responsive overlay) */
+#panel .panel-toggle {
+  display: none;
+}

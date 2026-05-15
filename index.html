@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NC 数据浏览器 (h5wasm)</title>
+<link rel="stylesheet" href="static/lib/leaflet/leaflet.css" />
+<link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+
+<div id="map"></div>
+
+<div id="panel">
+  <h2>NC 数据浏览器</h2>
+
+  <div>
+    <label>选择 NC 文件 (.nc)</label>
+    <input type="file" id="file-input" accept=".nc">
+    <label for="file-input" class="file-label">选择 NC 文件 (.nc)</label>
+    <div id="file-status" style="font-size:12px;color:#888;margin-top:4px;">就绪 — 请选择 .nc 文件</div>
+    <div id="file-info" style="display:none;font-size:12px;color:#555;margin-top:6px;line-height:1.6;"></div>
+  </div>
+
+  <div id="var-section" style="display:none;">
+    <label>选择变量</label>
+    <select id="var-select"></select>
+    <div id="var-attrs" style="display:none;font-size:12px;color:#555;margin-top:6px;line-height:1.6;"></div>
+  </div>
+
+  <div id="time-section" style="display:none;">
+    <label>时间步</label>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button id="time-prev" style="width:36px;" aria-label="上一时间步">◀</button>
+      <input type="number" id="time-step" value="1" min="1" style="width:50px;text-align:center;">
+      <span id="time-display" style="font-size:12px;white-space:nowrap;">1 / 1</span>
+      <button id="time-next" style="width:36px;" aria-label="下一时间步">▶</button>
+    </div>
+    <div id="time-iso" style="font-size:11px;color:#888;margin-top:2px;"></div>
+  </div>
+  <div>
+    <label>配色方案</label>
+    <div class="palette-selector">
+      <button type="button" class="palette-trigger" id="palette-trigger">
+        <span class="palette-preview" id="palette-preview"></span>
+        <span class="palette-label" id="palette-label">默认</span>
+        <span class="palette-arrow"></span>
+      </button>
+      <div class="palette-menu" id="palette-menu"></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="static/lib/leaflet/leaflet.js"></script>
+<script type="module" src="static/js/app.js"></script>
+</body>
+</html>
