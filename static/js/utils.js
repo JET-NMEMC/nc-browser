@@ -28,12 +28,17 @@ export function clearGridCache(layer) {
   delete layer._lonRight;
 }
 
+function toNum(v) {
+  return typeof v === "bigint" ? Number(v) : v;
+}
+
 export function getArrayMinMax(values) {
   let min = Infinity;
   let max = -Infinity;
-  for (const value of values) {
-    if (value < min) min = value;
-    if (value > max) max = value;
+  for (const v of values) {
+    const n = toNum(v);
+    if (n < min) min = n;
+    if (n > max) max = n;
   }
   return [min, max];
 }
@@ -50,5 +55,6 @@ export function parseNameList(value) {
 }
 
 export function fmt(v) {
-  return Math.abs(v) < 0.01 ? v.toExponential(2) : v.toFixed(3);
+  const n = typeof v === "bigint" ? Number(v) : v;
+  return Math.abs(n) < 0.01 ? n.toExponential(2) : n.toFixed(3);
 }

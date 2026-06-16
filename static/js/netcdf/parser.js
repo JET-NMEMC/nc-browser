@@ -92,7 +92,7 @@ export function decodeTime(values, attrs) {
   const mult = multMap[match[1].toLowerCase()] || 86400000;
   const since = new Date(match[2].trim());
   if (isNaN(since.getTime())) return values.map(v => String(v));
-  return values.map(v => new Date(since.getTime() + v * mult).toISOString());
+  return values.map(v => new Date(since.getTime() + Number(v) * mult).toISOString());
 }
 
 export function findSpatialDims(dims) {
@@ -203,7 +203,8 @@ export function loadNetcdfMetadata(file, h5wasm, FS) {
     const dims = {};
     for (const candidate of coordCandidates) {
       const size = candidate.item.metadata.shape[0];
-      const values = Array.from(candidate.item.value);
+      const rawValues = Array.from(candidate.item.value);
+      const values = rawValues.map(v => typeof v === "bigint" ? Number(v) : v);
       dims[candidate.name] = {
         role: candidate.role,
         size,

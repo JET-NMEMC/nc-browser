@@ -36,11 +36,6 @@ let timeValues = [];
 let timeLabels = [];
 let requestId = 0;
 
-// 渲染模式: "auto" | "imageData" | "fillRect"
-// const RENDER_MODE = "auto";
-// const RENDER_MODE = "fillRect";
-const RENDER_MODE = "imageData";
-
 // ═══════════════════════════════════════════════════════════════
 // Leaflet map
 // ═══════════════════════════════════════════════════════════════
@@ -114,7 +109,6 @@ function renderGridLayer(varResult) {
     lonDim,
     latDim,
     getState: getRenderState,
-    renderMode: RENDER_MODE,
   };
 
   if (varResult.type === "continuous") {

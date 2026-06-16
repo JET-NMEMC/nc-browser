@@ -53,41 +53,13 @@ export function buildCategoryColors(count) {
   return colors;
 }
 
-export function isRenderableValue(value, fillValue) {
-  if (value === null || value === undefined) return false;
-  if (typeof value !== "number") return false;
-  if (Number.isNaN(value)) return false;
-  if (fillValue !== null && value === fillValue) return false;
-  return true;
-}
-
-export function dataRange(grid) {
-  if (grid.range) return grid.range;
-  let min = Infinity;
-  let max = -Infinity;
-  for (const v of grid.values) {
-    if (isRenderableValue(v, grid.fillValue)) {
-      if (v < min) min = v;
-      if (v > max) max = v;
-    }
-  }
-  if (min === Infinity) {
-    grid.range = [0, 1];
-    return grid.range;
-  }
-  if (min === max) {
-    const delta = Math.abs(max) || 1;
-    grid.range = [max - delta, max + delta];
-    return grid.range;
-  }
-  grid.range = [min, max];
-  return grid.range;
-}
-
 export function buildColorLUT(range) {
-  const colors = new Array(256);
+  const rgb = new Uint8Array(768);
   for (let i = 0; i < 256; i++) {
-    colors[i] = continuousColorRGB(range[0] + (i / 255) * (range[1] - range[0]), range);
+    const [r, g, b] = continuousColorRGB(range[0] + (i / 255) * (range[1] - range[0]), range);
+    rgb[i * 3] = r;
+    rgb[i * 3 + 1] = g;
+    rgb[i * 3 + 2] = b;
   }
-  return { colors, min: range[0], max: range[1] };
+  return { rgb, min: range[0], max: range[1] };
 }

@@ -1,5 +1,22 @@
-import { continuousColor, continuousColorRGB, isRenderableValue } from "./colors.js";
 import { clearGridCache } from "./utils.js";
+
+function buildCatMap(currentVar) {
+  const flagValues = currentVar.flag_values;
+  const catColors = currentVar.catColors;
+  if (!flagValues || !catColors) return new Map();
+  const map = new Map();
+  for (let i = 0; i < flagValues.length; i++) {
+    const hex = catColors[i];
+    if (!hex) continue;
+    map.set(flagValues[i], [
+      parseInt(hex.slice(1, 3), 16),
+      parseInt(hex.slice(3, 5), 16),
+      parseInt(hex.slice(5, 7), 16),
+    ]);
+  }
+  currentVar._catMap = map;
+  return map;
+}
 
 export function createGridCanvasLayer() {
   return L.GridLayer.extend({
@@ -41,6 +58,8 @@ export function createGridCanvasLayer() {
       const nlat = lats.length;
       const grid = state.gridData;
       const values = grid.values;
+      const fv = grid.fillValue;
+      const nx = grid.nx;
 
       if (!this._latTop) {
         this._latBot = new Float32Array(nlat);
@@ -67,118 +86,80 @@ export function createGridCanvasLayer() {
       const bMin = tileBounds.getSouth();
       const bMax = tileBounds.getNorth();
 
-      let j0 = 0;
-      let j1 = nlat - 1;
+      let j0 = 0, j1 = nlat - 1;
       while (j0 < nlat && this._latTop[j0] < bMin) j0++;
       while (j1 >= 0 && this._latBot[j1] > bMax) j1--;
       if (j0 > j1) return;
 
-      let i0 = 0;
-      let i1 = nlon - 1;
+      let i0 = 0, i1 = nlon - 1;
       while (i0 < nlon && this._lonRight[i0] < tMin) i0++;
       while (i1 >= 0 && this._lonLeft[i1] > tMax) i1--;
       if (i0 > i1) return;
 
-      const lut = params.colorLUT;
+      // ── Resolve render strategy once per tile ──
       const currentVar = state.currentVar;
-      const catType = currentVar && currentVar.type === "category";
-      const flagValues = catType ? currentVar.flag_values : null;
-      const catCols = catType ? currentVar.catColors : null;
+      const catType = !!(currentVar && currentVar.type === "category");
+      const catMap = catType ? (currentVar._catMap || buildCatMap(currentVar)) : null;
+      const lutRgb = params.colorLUT ? params.colorLUT.rgb : null;
+      const lutMin = params.colorLUT ? params.colorLUT.min : 0;
+      const lutRangeInv = params.colorLUT ? 255 / (params.colorLUT.max - lutMin) : 0;
 
-      // ── Render mode: "auto" | "imageData" | "fillRect" ──
-      const mode = params.renderMode || "auto";
-      const useImageData = mode === "imageData" || (mode === "auto" && nlon * nlat > 40000);
+      const imgData = ctx.createImageData(ts, ts);
+      const buf = imgData.data;
 
-      // Pre-compute category colors as [R, G, B] (ImageData only)
-      let catRGBs = null;
-      if (useImageData && catType && catCols) {
-        catRGBs = catCols.map(h => [
-          parseInt(h.slice(1, 3), 16),
-          parseInt(h.slice(3, 5), 16),
-          parseInt(h.slice(5, 7), 16),
-        ]);
-      }
-
-      // ImageData buffer setup
-      let imgData = null;
-      let buf = null;
-      if (useImageData) {
-        imgData = ctx.createImageData(ts, ts);
-        buf = imgData.data;
-      } else {
-        ctx.clearRect(0, 0, ts, ts);
-      }
+      const tRange = tMax - tMin;
+      const bRange = bMax - bMin;
 
       for (let j = j0; j <= j1; j++) {
-        const py0 = Math.round(((bMax - this._latTop[j]) / (bMax - bMin)) * ts);
-        const py1 = Math.round(((bMax - this._latBot[j]) / (bMax - bMin)) * ts);
-        const y0 = Math.max(0, Math.min(ts, Math.min(py0, py1)));
-        const y1 = Math.max(0, Math.min(ts, Math.max(py0, py1)));
-        const h = y1 - y0;
+        const y0 = Math.max(0, Math.min(ts, Math.round(((bMax - this._latTop[j]) / bRange) * ts)));
+        const y1 = Math.max(0, Math.min(ts, Math.round(((bMax - this._latBot[j]) / bRange) * ts)));
+        const yLo = Math.min(y0, y1);
+        const yHi = Math.max(y0, y1);
+        const h = yHi - yLo;
         if (h <= 0) continue;
 
+        const rowBase = j * nx;
+
         for (let i = i0; i <= i1; i++) {
-          const valueIndex = j * grid.nx + i;
-          const v = values[valueIndex];
-          if (!isRenderableValue(v, grid.fillValue)) continue;
+          const v = values[rowBase + i];
+          if (v !== v) continue;                    // NaN
+          if (fv !== null && v === fv) continue;    // fillValue
 
-          // ── Resolve color ──
-          let color;
-          if (useImageData) {
-            if (catType) {
-              const fi = flagValues.indexOf(Math.round(v));
-              color = fi >= 0 && fi < catRGBs.length ? catRGBs[fi] : null;
-            } else if (lut) {
-              const idx = Math.round(((v - lut.min) / (lut.max - lut.min)) * 255);
-              if (idx < 0 || idx > 255) continue;
-              color = lut.colors[idx];
-            } else {
-              color = continuousColorRGB(v, params.dataRange || [0, 1]);
-            }
+          // ── Look up color ──
+          let r, g, b;
+          if (catType) {
+            const cc = catMap.get(v);
+            if (!cc) continue;
+            r = cc[0]; g = cc[1]; b = cc[2];
+          } else if (lutRgb) {
+            const idx = (v - lutMin) * lutRangeInv;
+            if (idx < 0 || idx >= 256) continue;
+            const i3 = (idx | 0) * 3;
+            r = lutRgb[i3]; g = lutRgb[i3 + 1]; b = lutRgb[i3 + 2];
           } else {
-            if (catType) {
-              const fi = flagValues.indexOf(Math.round(v));
-              color = fi >= 0 && fi < catCols.length ? catCols[fi] : null;
-            } else if (lut) {
-              const idx = Math.round(((v - lut.min) / (lut.max - lut.min)) * 255);
-              if (idx < 0 || idx > 255) continue;
-              const [r, g, b] = lut.colors[idx];
-              color = `rgb(${r},${g},${b})`;
-            } else {
-              color = continuousColor(v, params.dataRange || [0, 1]);
-            }
+            continue;
           }
-          if (!color) continue;
 
-          const px0 = Math.round(((this._lonLeft[i] - tMin) / (tMax - tMin)) * ts);
-          const px1 = Math.round(((this._lonRight[i] - tMin) / (tMax - tMin)) * ts);
-          const x0 = Math.max(0, Math.min(ts, Math.min(px0, px1)));
-          const x1 = Math.max(0, Math.min(ts, Math.max(px0, px1)));
-          const w = x1 - x0;
+          const xLo = Math.max(0, Math.min(ts, Math.round(((this._lonLeft[i] - tMin) / tRange) * ts)));
+          const xHi = Math.max(0, Math.min(ts, Math.round(((this._lonRight[i] - tMin) / tRange) * ts)));
+          const w = Math.max(xLo, xHi) - Math.min(xLo, xHi);
           if (w <= 0) continue;
 
-          if (useImageData) {
-            // ImageData: write pixels to buffer
-            for (let dy = 0; dy < h; dy++) {
-              const off = ((y0 + dy) * ts + x0) * 4;
-              for (let dx = 0; dx < w; dx++) {
-                const p = off + dx * 4;
-                buf[p] = color[0];
-                buf[p + 1] = color[1];
-                buf[p + 2] = color[2];
-                buf[p + 3] = 255;
-              }
+          // ── Fill pixels ──
+          const xStart = Math.min(xLo, xHi);
+          for (let dy = 0; dy < h; dy++) {
+            let p = ((yLo + dy) * ts + xStart) * 4;
+            for (let dx = 0; dx < w; dx++, p += 4) {
+              buf[p] = r;
+              buf[p + 1] = g;
+              buf[p + 2] = b;
+              buf[p + 3] = 255;
             }
-          } else {
-            ctx.fillStyle = color;
-            ctx.fillRect(x0, y0, w, h);
           }
         }
       }
 
-      if (useImageData) {
-        ctx.putImageData(imgData, 0, 0);
-      }
+      ctx.putImageData(imgData, 0, 0);
     },
 
     _binSearch: function (bottoms, tops, val) {
